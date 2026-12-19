@@ -12,7 +12,7 @@ HEAD = '''<!doctype html><html lang="ja"><head><meta charset="utf-8">
 </head><body>
 '''
 TAIL = '\n</body></html>\n'
-PAGES = [('classical-playlist.html', 'classical'), ('opera-playlist.html', 'opera'), ('wind-playlist.html', 'wind'), ('mw-playlist.html', 'march-waltz')]
+PAGES = [('classical-playlist.html', 'classical'), ('opera-playlist.html', 'opera'), ('wind-playlist.html', 'wind'), ('mw-playlist.html', 'march-waltz'), ('hozon-playlist.html', 'hozon')]
 
 def build(src, dst):
     h = (D / src).read_text(encoding='utf-8')
@@ -41,9 +41,10 @@ for src, dst in PAGES:
 DESC = {'classical': 'バロックから現代まで。教本の章の順に',
         'opera': 'モンテヴェルディから名歌手まで。歌詞の対訳つき',
         'wind': 'マーチ70曲、コンクールの課題曲、ポップスまで',
-        'march-waltz': '3つのリストから行進曲とワルツだけを集めて'}
+        'march-waltz': '3つのリストから行進曲とワルツだけを集めて',
+        'hozon': '写真に保存していた動画の曲（ミュージカル・J-POPも）'}
 UNIT = {'opera': '場面'}
-ROMAN = ['I', 'II', 'III', 'IV']
+ROMAN = ['I', 'II', 'III', 'IV', 'V']
 toc = ''.join(f'<li><a href="{dst}/"><span class="r">{ROMAN[i]}</span><span class="nm">{kind}<small>{DESC[dst]}</small></span><span class="dots"></span><span class="n">{n}<i>{UNIT.get(dst, "曲")}</i></span></a></li>'
               for i, (dst, kind, n, ns) in enumerate(INFO))
 index = '''<title>聴くリスト</title>
@@ -58,7 +59,7 @@ index = '''<title>聴くリスト</title>
     <h1>聴くリスト</h1>
     <div class="eyebrow">教本に出てくる曲を、聴きどころと豆知識つきで</div>
   </header>
-  <div class="meta"><span id="m-date"></span><span>4つのリスト</span></div>
+  <div class="meta"><span id="m-date"></span><span>5つのリスト</span></div>
 
   <div class="sec-h">本日の演目</div>
   <section class="today" id="today" aria-label="今日の1曲"></section>
@@ -83,7 +84,7 @@ const ymd = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())
 const WD = "日月火水木金土";
 const mdw = s => { const d = new Date(s + "T00:00:00"); return `${d.getMonth() + 1}/${d.getDate()}（${WD[d.getDay()]}）`; };
 const hash = s => { let h = 2166136261; for (const ch of s) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; } return h; };
-const LATIN = {"クラシック":"CLASSICAL","オペラ":"OPERA","吹奏楽":"WIND BAND","マーチとワルツ":"MARCH & WALTZ"};
+const LATIN = {"クラシック":"CLASSICAL","オペラ":"OPERA","吹奏楽":"WIND BAND","マーチとワルツ":"MARCH & WALTZ","保存した曲":"MY SAVED SONGS"};
 let W = ALL, GENRE = "";
 ''' + art + '''
 { const d = new Date(); document.getElementById("m-date").textContent = `${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()}日（${WD[d.getDay()]}）`; }

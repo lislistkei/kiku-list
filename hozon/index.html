@@ -1,0 +1,737 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px)}body{margin:0;font:14px system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
+</head><body>
+<title>保存した曲 聴くリスト</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@400;600;800&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&display=swap">
+<style>
+/* 劇場のプログラム冊子：表紙（本日の演目・目次・聴いた記録）→ 章の曲目 → 1曲のページ。3つの画面を #ハッシュで切りかえる */
+:root{
+  --paper:#f3ecdc; --paper2:#ebe1cb; --ink:#2a2118; --mute:#73634d; --red:#a8322b; --on-red:#fbf3e3;
+  --gold:#b0905a; --rule:#cdbb98; --plate:#2a2118; --pline:#d9b878; --dot:rgba(120,90,40,.06);
+  --f-display:"Shippori Mincho","Hiragino Mincho ProN","Yu Mincho",serif;
+  --f-latin:"Cormorant Garamond",Georgia,"Times New Roman",serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --paper:#1a1611; --paper2:#251f17; --ink:#ece2cc; --mute:#a8987c; --red:#e07a6c; --on-red:#1a1611;
+  --gold:#c9a86c; --rule:#4a3f30; --plate:#0e0b08; --pline:#d9b878; --dot:rgba(255,230,180,.03); color-scheme:dark}}
+:root[data-theme="dark"]{
+  --paper:#1a1611; --paper2:#251f17; --ink:#ece2cc; --mute:#a8987c; --red:#e07a6c; --on-red:#1a1611;
+  --gold:#c9a86c; --rule:#4a3f30; --plate:#0e0b08; --pline:#d9b878; --dot:rgba(255,230,180,.03); color-scheme:dark}
+body{background:var(--paper);color:var(--ink);font-family:var(--f-display);font-size:16px;line-height:1.75;
+  background-image:radial-gradient(var(--dot) 1px,transparent 1px);background-size:5px 5px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:18px 64px}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:16;background:var(--paper)}
+.wrap{max-width:560px;margin:0 auto}
+[hidden]{display:none!important}
+a{color:inherit}
+a:focus-visible,button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+.lat{font-family:var(--f-latin)}
+.view{display:flex;flex-direction:column}
+
+/* 表紙 */
+.backtop{align-self:flex-start;font-size:13px;text-decoration:none;color:var(--mute);letter-spacing:.08em;margin-bottom:8px}
+.mast{text-align:center;border-top:3px double var(--ink);border-bottom:1px solid var(--ink);padding:8px 0 6px}
+.mast .en{font-family:var(--f-latin);font-size:12px;letter-spacing:.4em;color:var(--mute);text-transform:uppercase}
+.mast h1{font-size:34px;font-weight:800;margin:0;letter-spacing:.14em;line-height:1.3;padding-left:.14em;text-wrap:balance}
+.mast .eyebrow{font-size:12.5px;color:var(--mute);letter-spacing:.04em}
+.meta{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--mute);padding:6px 2px 0;letter-spacing:.06em}
+.lead{margin:12px 2px 0;font-size:14px;color:var(--mute);line-height:1.8}
+.sec-h{display:flex;align-items:center;gap:10px;margin:26px 0 12px;font-size:13px;letter-spacing:.3em;color:var(--red);font-weight:600;scroll-margin-top:calc(12px + env(safe-area-inset-top,0px))}
+.sec-h::before,.sec-h::after{content:"";flex:1;height:1px;background:var(--rule)}
+.sec-h.left::before{display:none}
+
+/* 本日の演目 */
+.today{border:1px solid var(--ink);padding:6px}
+.today .in{border:1px solid var(--rule);padding:14px 14px 16px;text-align:center;position:relative}
+.today .art{display:block;width:100%;max-width:300px;margin:0 auto 12px;aspect-ratio:3/2}
+.kicker{font-family:var(--f-latin);font-style:italic;font-size:15px;color:var(--gold)}
+.comp{font-size:14px;color:var(--mute);letter-spacing:.12em}
+.ttl{font-size:25px;font-weight:800;line-height:1.4;margin:2px 0 4px;letter-spacing:.03em;text-wrap:balance}
+.part{font-size:13.5px;color:var(--mute)}
+.today .pt{font-size:14.5px;line-height:1.85;text-align:left;margin:12px 2px 14px;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.btn{display:flex;justify-content:center;align-items:center;gap:10px;background:var(--red);color:var(--on-red);font-size:16px;font-weight:600;letter-spacing:.2em;min-height:50px;text-decoration:none;white-space:nowrap}
+.btn .lat{font-size:16px;letter-spacing:.04em;opacity:.85}
+.sub-links{display:flex;justify-content:center;gap:18px;margin-top:10px;font-size:13.5px}
+.sub-links a{color:var(--ink);text-decoration:none;border-bottom:1px solid var(--rule)}
+.today .stamp{position:absolute;right:10px;top:10px;width:64px;height:64px}
+.today .stamp b{font-size:14px}
+
+/* 目次 */
+ol.toc{list-style:none;margin:0;padding:0}
+ol.toc a{display:flex;align-items:baseline;gap:10px;padding:11px 0;border-bottom:1px solid var(--rule);text-decoration:none}
+ol.toc .r{font-family:var(--f-latin);font-style:italic;font-size:19px;color:var(--red);width:38px;flex:none}
+ol.toc .nm{min-width:0;font-size:17px;font-weight:600;letter-spacing:.03em;line-height:1.45}
+ol.toc .nm small{display:block;font-size:12px;color:var(--mute);font-weight:400;letter-spacing:0;line-height:1.5;margin-top:1px}
+ol.toc .dots{flex:1;border-bottom:1px dotted var(--mute);transform:translateY(-6px);min-width:10px}
+ol.toc .n{font-family:var(--f-latin);font-size:20px;font-weight:600;white-space:nowrap}
+ol.toc .n i{font-family:var(--f-display);font-style:normal;font-size:11.5px;color:var(--mute);margin-left:2px}
+
+/* 曲の行（章・さがす・おすすめで共通） */
+ol.rows{list-style:none;margin:0;padding:0}
+ol.rows a{display:grid;grid-template-columns:28px 46px 1fr auto;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--rule);text-decoration:none;position:relative}
+ol.rows .no{font-family:var(--f-latin);font-size:18px;color:var(--red);text-align:right;font-weight:600}
+ol.rows .pl{width:46px;height:46px;display:block}
+ol.rows .tx{min-width:0;line-height:1.45}
+ol.rows .tx b{display:block;font-size:15.5px;font-weight:600}
+ol.rows .tx small{display:block;font-size:12px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ol.rows .tm{font-family:var(--f-latin);font-size:15px;color:var(--mute);text-align:right;line-height:1.2}
+ol.rows .tm i{display:block;font-style:normal;font-family:var(--f-display);font-size:10.5px;color:var(--red);letter-spacing:.06em;margin-top:2px}
+ol.rows.nonum a{grid-template-columns:46px 1fr auto}
+ol.rows.nonum .no{display:none}
+.why{grid-column:1/-1;font-size:12px;color:var(--mute);margin-top:-4px}
+
+/* さがす */
+.search label{display:block;font-size:12.5px;color:var(--mute);margin-bottom:4px}
+.search input{font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--ink);border-radius:0;background:var(--paper);color:var(--ink);width:100%;box-sizing:border-box}
+.hits{font-size:12.5px;color:var(--mute);min-height:1.2em;margin-top:4px}
+
+/* 聴いた記録 */
+.week{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;list-style:none;margin:0 0 6px;padding:0;text-align:center}
+.week li{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;color:var(--mute)}
+.week i{width:30px;height:30px;border-radius:50%;border:1px solid var(--rule);display:grid;place-items:center;font-style:normal;font-family:var(--f-latin);font-size:15px;color:var(--ink)}
+.week li.on i{border:1.5px solid var(--red);color:var(--red);font-weight:600;box-shadow:inset 0 0 0 2px var(--paper),inset 0 0 0 3px var(--red)}
+.week li.now span{color:var(--ink);font-weight:600;border-bottom:1.5px solid var(--red)}
+.lstat{font-size:12.5px;color:var(--mute);margin:6px 0 10px}
+ol.stubs{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:9px}
+ol.stubs a,ol.stubs .nolink{display:flex;background:var(--paper2);position:relative;text-decoration:none}
+ol.stubs .d{width:70px;flex:none;border-right:2px dashed var(--paper);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:7px 0}
+ol.stubs .d b{font-family:var(--f-latin);font-size:21px;line-height:1;font-weight:600}
+ol.stubs .d span{font-size:10.5px;color:var(--mute);letter-spacing:.1em}
+ol.stubs .t{padding:8px 12px;font-size:14.5px;font-weight:600;line-height:1.45;min-width:0}
+ol.stubs .t small{display:block;font-size:11.5px;font-weight:400;color:var(--mute)}
+ol.stubs a::before,ol.stubs a::after,ol.stubs .nolink::before,ol.stubs .nolink::after{content:"";position:absolute;left:64px;width:12px;height:12px;border-radius:50%;background:var(--paper)}
+ol.stubs a::before,ol.stubs .nolink::before{top:-6px}
+ol.stubs a::after,ol.stubs .nolink::after{bottom:-6px}
+.more{display:block;margin:12px auto 0;font:inherit;font-size:13px;border:1px solid var(--ink);background:transparent;color:var(--ink);padding:5px 18px;cursor:pointer}
+
+/* おすすめ・コツ */
+.recs .stat,.recs .note{font-size:13px;color:var(--mute);margin:0 0 8px}
+.recs .note{margin:10px 0 0;font-size:12px}
+.recs .btns{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.recs .btns a{text-decoration:none}
+.recs .btns button{font:inherit;font-size:14px;border:1px solid var(--ink);background:transparent;color:var(--ink);padding:9px 12px;cursor:pointer}
+#ai-out ol{margin:6px 0 0;padding-left:1.4em;font-size:14.5px}
+#ai-out li small{display:block;color:var(--mute);font-size:12.5px}
+.tips{margin-top:26px;background:var(--paper2);padding:14px 16px;font-size:14.5px;border-left:3px solid var(--gold)}
+.tips h2{font-size:15px;letter-spacing:.14em;color:var(--red);margin:0 0 4px;font-weight:600}
+.tips ul{margin:0;padding-left:1.2em;display:flex;flex-direction:column;gap:4px}
+.mode{margin-top:22px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:13px;color:var(--mute)}
+.mode button{font:inherit;font-size:13px;border:1px solid var(--ink);background:transparent;color:var(--ink);padding:4px 12px;cursor:pointer}
+.mode button[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
+.mode small{flex-basis:100%;font-size:12px}
+footer{margin-top:22px;font-size:11.5px;color:var(--mute);line-height:1.7}
+
+/* 章のページ */
+.crumb{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:13px;color:var(--mute);letter-spacing:.06em;border-bottom:1px solid var(--ink);padding-bottom:8px}
+.crumb a{text-decoration:none;white-space:nowrap}
+.crumb span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sechead{text-align:center;padding:18px 0 4px}
+.sechead .r{font-family:var(--f-latin);font-style:italic;font-size:22px;color:var(--red);line-height:1}
+.sechead h2{font-size:26px;font-weight:800;margin:4px 0 2px;line-height:1.4;letter-spacing:.04em;text-wrap:balance}
+.sechead p{margin:0;font-size:13.5px;color:var(--mute)}
+.secplay{display:flex;flex-direction:column;gap:6px;margin:14px 0 4px}
+.secplay .sm{display:flex;justify-content:center;gap:16px;font-size:13px}
+.secplay .sm a{text-decoration:none;border-bottom:1px solid var(--rule)}
+h3.grp{display:flex;align-items:center;gap:10px;margin:22px 0 2px;font-size:14px;letter-spacing:.14em;color:var(--red);font-weight:600}
+h3.grp::after{content:"";flex:1;height:1px;background:var(--rule)}
+h3.grp a{order:2;font-size:12px;letter-spacing:.02em;color:var(--mute);text-decoration:none;font-weight:400;white-space:nowrap}
+
+/* 1曲のページ */
+.plate{margin:18px 0 0;background:var(--plate)}
+.plate svg{display:block;width:100%;height:auto}
+.songhead{text-align:center;margin-top:16px}
+.songhead .ttl{font-size:28px}
+.ticket{display:flex;margin-top:16px;border:1.5px solid var(--ink);text-decoration:none}
+.ticket .l{flex:1;display:flex;align-items:center;gap:12px;padding:11px 14px;background:var(--ink);color:var(--paper);min-width:0}
+.ticket .c{width:40px;height:40px;flex:none;border-radius:50%;border:1.5px solid var(--paper);display:grid;place-items:center}
+.ticket .l b{display:block;font-size:17px;letter-spacing:.2em;font-weight:600;line-height:1.3}
+.ticket .l small{display:block;font-family:var(--f-latin);font-size:13px;opacity:.75;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ticket .rt{width:96px;flex:none;border-left:2px dashed var(--ink);display:flex;flex-direction:column;justify-content:center;align-items:center;font-size:11px;color:var(--mute);line-height:1.3;padding:6px}
+.ticket .rt b{font-family:var(--f-latin);font-size:24px;color:var(--ink);font-weight:600}
+.h4{display:flex;align-items:center;gap:8px;font-size:13px;letter-spacing:.3em;color:var(--red);font-weight:600;margin:22px 0 6px}
+.h4::after{content:"";flex:1;height:1px;background:var(--rule)}
+.song p.tx{margin:0;font-size:15.5px;line-height:1.95}
+.note{background:var(--paper2);padding:12px 14px;border-left:3px solid var(--gold)}
+.note p{margin:0;font-size:14.5px;line-height:1.9}
+details.more2{border:1px solid var(--rule);margin-top:10px}
+details.more2>summary{cursor:pointer;padding:9px 12px;font-size:14px;font-weight:600;list-style:none}
+details.more2>summary::-webkit-details-marker{display:none}
+details.more2>summary::before{content:"＋";color:var(--red);margin-right:8px}
+details.more2[open]>summary::before{content:"－"}
+details.more2>summary small{display:block;font-weight:400;color:var(--mute);font-size:12px;padding-left:1.6em;line-height:1.5}
+details.more2 .lyt{padding:0 12px 12px;white-space:pre-wrap;line-height:1.85;overflow-wrap:anywhere;font-size:14.5px}
+details.more2 .bi{padding:0 12px 12px;line-height:1.7;overflow-wrap:anywhere;font-size:14.5px}
+details.more2 .bi .o{margin:6px 0 0;font-size:13px;color:var(--mute);font-style:italic;font-family:var(--f-latin)}
+details.more2 .bi .j{margin:0}
+details.more2 .bi .sp{margin:12px 0 0;font-size:12.5px;font-weight:600;color:var(--red)}
+details.more2 .bi .gap{height:10px}
+details.more2 .lyn{margin:0 12px 8px;font-size:12.5px;color:var(--mute)}
+.perf{font-size:12px;color:var(--mute);margin:12px 0 0;overflow-wrap:anywhere}
+.verdict{display:flex;gap:16px;align-items:center;margin-top:22px;border-top:1px solid var(--ink);border-bottom:1px solid var(--ink);padding:14px 2px}
+.stamp{width:88px;height:88px;flex:none;border-radius:50%;border:2px dashed var(--mute);color:var(--mute);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.25;background:transparent;font:inherit;cursor:pointer;padding:0}
+.stamp b{font-size:18px;letter-spacing:.1em;font-weight:800;padding-left:.1em}
+.stamp span{font-size:10.5px;letter-spacing:.02em}
+.stamp[aria-pressed="true"],.today .stamp{border:2.5px solid var(--red);color:var(--red);transform:rotate(-12deg);box-shadow:inset 0 0 0 3px var(--paper),inset 0 0 0 4.5px var(--red)}
+.stamp[aria-pressed="true"] span{font-family:var(--f-latin);font-size:12px;font-weight:600}
+.marks{flex:1;min-width:0}
+.marks .q{font-size:12px;color:var(--mute);letter-spacing:.1em;margin-bottom:6px}
+.rate{display:flex;gap:6px}
+.rate button{flex:1;font:inherit;border:1px solid var(--ink);background:transparent;color:var(--ink);text-align:center;font-size:15px;padding:7px 0;font-weight:600;cursor:pointer}
+.rate button[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
+.hnote{font-size:11.5px;color:var(--mute);margin-top:6px}
+.pager{display:flex;justify-content:space-between;gap:10px;margin-top:20px}
+.pager a{flex:1;min-width:0;text-decoration:none;border:1px solid var(--rule);padding:8px 10px;font-size:13px;line-height:1.45}
+.pager a small{display:block;font-size:11px;color:var(--mute);letter-spacing:.1em}
+.pager a span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pager a.nx{text-align:right}
+
+/* ページの中のプレーヤー */
+.player{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--paper);border-top:3px double var(--ink);
+  padding:8px max(12px,env(safe-area-inset-right,0px)) calc(8px + env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px))}
+.player .pin{max-width:560px;margin:0 auto;display:flex;flex-direction:column;gap:6px}
+.player .ph{display:flex;align-items:center;gap:8px;font-size:13px}
+.player .ph span{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.player .ph a,.player .ph button{font:inherit;font-size:12px;border:1px solid var(--ink);background:transparent;color:var(--ink);padding:3px 10px;text-decoration:none;cursor:pointer;white-space:nowrap}
+.player .pv{position:relative;width:100%;aspect-ratio:16/9;max-height:34vh;background:#000;overflow:hidden}
+.player iframe,.player #pframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.player .pmsg{margin:0;font-size:12.5px;color:var(--red)}
+body.playing{padding-bottom:calc(40vh + 40px)}
+@media (prefers-reduced-motion: reduce){*{scroll-behavior:auto!important}}
+</style>
+
+<div class="wrap">
+<!-- ===== 表紙 ===== -->
+<div class="view" id="v-home">
+  <a class="backtop" id="backtop" href="../" hidden>‹ 聴くリストの表紙へ</a>
+  <header class="mast">
+    <div class="en">Programme · Kiku List</div>
+    <h1 id="h1">保存した曲 聴くリスト</h1>
+    <div class="eyebrow">写真に保存していた動画の曲を、YouTubeで</div>
+  </header>
+  <div class="meta"><span id="m-date"></span><span id="m-works"></span></div>
+  <!-- iPhone にスクショで残していた歌や曲を、ジャンルごとにまとめました。ミュージカル、オペラ、J-POP、洋楽まで。見出しをタップすると開きます。 -->
+
+  <div class="sec-h">本日の演目</div>
+  <section class="today" id="today" aria-label="今日の1曲"></section>
+
+  <div class="sec-h">目　次</div>
+  <ol class="toc" id="toc"></ol>
+
+  <div class="sec-h">さがす</div>
+  <div class="search">
+    <label for="q">曲名・歌手・ことばで探す（例：四季、ロッシーニ、カーペンターズ）</label>
+    <input id="q" type="search" placeholder="さがす" autocomplete="off">
+    <div class="hits" id="hits"></div>
+    <ol class="rows nonum" id="results"></ol>
+  </div>
+
+  <div class="sec-h" id="log">聴いた記録</div>
+  <section aria-label="聴いた記録">
+    <ul class="week" id="l-week"></ul>
+    <p class="lstat" id="l-stat"></p>
+    <ol class="stubs" id="l-list"></ol>
+    <button type="button" class="more" id="l-more" hidden>もっと見る</button>
+  </section>
+
+  <div class="sec-h" id="recs">次に聴くなら</div>
+  <section class="recs" aria-live="polite">
+    <p class="stat" id="r-stat">聴いた曲に「好き・ふつう・苦手」をつけると、ここに次のおすすめが出ます。</p>
+    <ol class="rows nonum" id="r-list"></ol>
+    <div class="btns" id="r-btns"></div>
+    <div id="ai-out"></div>
+    <p class="note" id="r-note"></p>
+  </section>
+
+  <section class="tips">
+    <h2>このリストについて</h2>
+    <ul>
+      <li><b>iPhone の写真に保存していた動画のスクショ</b>から、曲を書き出しました（2026年11〜12月に保存したもの）。</li>
+      <li>保存した動画そのものが見つからないときは、<b>同じ曲の公式の動画</b>にしています。カードの豆知識に、何を保存していたかを書いています。</li>
+      <li>「（推定）」と書いたものは、たしかではありません。</li>
+      <li>聴いたら「聴いた」のハンコと「好き・ふつう・苦手」を押すと、ほかのリストと同じように記録に残ります。</li>
+    </ul>
+  </section>
+
+  <div class="mode" id="mode" role="group" aria-label="再生のしかた" hidden>
+    <span>▶を押したら：</span><button type="button" data-m="page" aria-pressed="true">このページで再生</button><button type="button" data-m="app" aria-pressed="false">YouTubeアプリで再生</button>
+    <small>画面を消したり、ほかのアプリを使ったりしながら聴くときは「YouTubeアプリで再生」に。</small>
+  </div>
+
+  <footer>動画はYouTubeの各チャンネルのものです。消されたり、見られなくなったりすることがあります。「動画：」のあとはチャンネル名です。豆知識の逸話には、言い伝えで真偽がはっきりしないものもあります（「〜と伝えられる」と書いたもの）。聴いた記録と好き嫌いは、この端末の中だけに保存されます。</footer>
+</div>
+
+<!-- ===== 章の曲目 ===== -->
+<div class="view" id="v-sec" hidden></div>
+
+<!-- ===== 1曲のページ ===== -->
+<div class="view song" id="v-song" hidden></div>
+</div>
+
+<div class="player" id="player" hidden>
+  <div class="pin">
+    <div class="ph"><span id="ptitle"></span><a id="pyt" href="#">アプリで続きを</a><button type="button" id="pclose">✕ とじる</button></div>
+    <p class="pmsg" id="pmsg" hidden></p>
+    <div class="pv"><div id="pframe"></div></div>
+  </div>
+</div>
+
+<script>
+const DATA = {"works":{"h-lk-endless":{"c":"劇団四季","w":"『ライオンキング』","p":"「終わりなき夜」（日本上演25周年 特別カーテンコール）","pt":"父を失ったシンバが、夜空に向かって迷いを歌う名曲を、カーテンコールで出演者がつないで歌う","tr":"2026/11/17に保存。劇団四季の公式YouTubeの動画。『ライオンキング』の日本上演は1998年から","id":"gW1GzMfGv8I","len":"2:57","ch":"shikichannel"},"h-phantom":{"c":"ラミン・カリムルー × シエラ・ボーゲス","w":"『オペラ座の怪人』","p":"「ポイント・オブ・ノー・リターン」","pt":"怪人とクリスティーヌが、もう引き返せない気持ちをぶつけ合う二重唱","tr":"2026/11/22に保存。保存した動画は2人の場面の切り抜き。ここではアンドリュー・ロイド=ウェバーの公式チャンネルの、2人が歌う映像にした","id":"6FpRjVPMOoM","len":"5:42","ch":"The Shows Must Go On!"},"h-hardsolo":{"c":"ミュージカルの男性役","w":"男性ミュージカルのむずかしいソロ（ランキング）","p":"ブロードウェイ","pt":"音域の広さ・息の長さで「むずかしい」と言われる男性の歌を、次々に聴きくらべる","tr":"2026/11/22に保存。保存した動画は『スポンジ・ボブ』『キャッチ・ミー・イフ・ユー・キャン』『ニュージーズ』『ウエスト・サイド物語』『ムーラン・ルージュ』の5曲のランキング。ここでは同じテーマの長いランキング動画（MsMojo）にした","id":"KbgX6cd18JQ","len":"27:15","ch":"MsMojo"},"h-rondine":{"c":"プッチーニ","w":"『つばめ』","p":"四重唱「あなたのさわやかな笑顔に乾杯」","pt":"パリの夜の酒場で、2組の恋人たちが乾杯する。4人の声が重なって大きくふくらむ","tr":"2026/11/22に保存（保存した動画はバリトンのマッティア・オリヴィエーリが歌う1919年版の練習風景）。ここでは同じ Opera Rara の1921年版の録音。『つばめ』は版がいくつもある作品","id":"818JImJYNUg","len":"3:52","ch":"OperaRaraOfficial"},"h-trebizonde":{"c":"オッフェンバック","w":"『トレビゾンドの王女』","p":"第1幕のフィナーレ","pt":"旅芸人一座のにぎやかな合唱で幕が下りる、オペレッタらしい明るい幕切れ","tr":"2026/11/22に保存。Opera Rara が録音した作品。オッフェンバックは『天国と地獄』（運動会の「カンカン」）の作曲家","id":"u2RkYZSL-9w","len":"2:59","ch":"Paul Daniel - Topic"},"h-spyres":{"c":"ドニゼッティ","w":"ああ、私を追い払わないで","p":"フランス語の歌曲","pt":"テノールのマイケル・スパイアーズが、高い声でやさしく歌い上げる","tr":"2026/11/22に保存。Opera Rara の公式動画","id":"6dTrFOZsxnQ","len":"2:18","ch":"OperaRaraOfficial"},"h-boccanegra":{"c":"ヴェルディ","w":"『シモン・ボッカネグラ』（1857年版）","p":"第1幕のフィナーレ","pt":"合唱と独唱が重なって、劇的に盛り上がる幕切れ","tr":"2026/11/22に保存。ヴェルディはこの作品を24年後の1881年に大きく書き直していて、ふつう上演されるのは書き直した版。これは最初の版の録音","id":"tzyBRSMBdGY","len":"3:44","ch":"OperaRaraOfficial"},"h-belraggio":{"c":"ロッシーニ","w":"『セミラーミデ』","p":"「麗しい光が」","pt":"女王セミラーミデが、細かく速い音を転がすように歌う。ソプラノの技の見せどころ","tr":"2026/11/22に保存（保存した動画は「めずらしいロッシーニ」を歌うアルビナ・シャギムラトヴァ）。ここでは同じ歌手の『セミラーミデ』の名アリア","id":"0drCEYG5tAc","len":"9:32","ch":"OperaRaraOfficial"},"h-dolce":{"c":"ロッシーニ","w":"『セミラーミデ』","p":"「甘い思いが」","pt":"合唱に続いて、女王が恋の思いを軽やかに歌う","tr":"2026/11/22に保存。保存した動画はアルビナ・シャギムラトヴァの全曲版。ここでは同じ Opera Rara の録音（指揮マーク・エルダー）","id":"ju-IkYDVbYc","len":"2:55","ch":"Mark Elder - Topic"},"h-casa":{"c":"ドニゼッティ","w":"家を建てたい","p":"ナポリの歌","pt":"ナポリのことばで「好きな人のために家を建てたい」と、明るくはずむように歌う","tr":"2026/11/22に保存。ここではメゾソプラノのチェチーリア・バルトリの公式動画にした","id":"WIC-p8pmP80","len":"2:11","ch":"Cecilia Bartoli"},"h-supershine":{"c":"クレイジーウォウウォ!!","w":"Super shine","p":"J-POP","pt":"ギターがかき鳴らされる、まっすぐで明るいロック","tr":"2026/11/22に保存（保存した動画はライブ映像）。ここでは公式のミュージックビデオ","id":"NG-m_1dCWdU","len":"3:55","ch":"クレイジーウォウウォ!!"},"h-hachamecha":{"c":"FRUITS ZIPPER","w":"はちゃめちゃわちゃライフ！","p":"J-POP","pt":"にぎやかで元気なアイドルソング","tr":"2026/11/27に保存（保存した動画は、後輩のグループが歌ったカバー）。ここでは公式のミュージックビデオ","id":"FiTRogMY0Tc","len":"3:51","ch":"KAWAII LAB."},"h-topworld":{"c":"カーペンターズ","w":"トップ・オブ・ザ・ワールド","p":"洋楽","pt":"恋がかなって「世界のてっぺんにいる気分」と歌う、カレンのやわらかな声","tr":"2026/11/22に保存（保存した動画は日本での人気の理由を解説するもの）。1973年に全米1位","id":"Tt1MqAZ9XHw","len":"2:59","ch":"TopPop"},"h-runrabbit":{"c":"モリー・エリザベス","w":"ラビット・ラン（ラン・ラビット）","p":"洋楽","pt":"ささやくような声から、ぐっと強くなる歌い方","tr":"2026/11/22に保存（保存した動画は歌の練習風景）。ここでは本人の公式動画","id":"CItSQC1UyIs","len":"3:10","ch":"Mollie Elizabeth"},"h-grenadiers":{"c":"イギリスの行進曲","w":"ブリティッシュ・グレナディアーズ","p":"行進曲","pt":"笛と太鼓で始まる、イギリスでいちばん有名な軍隊の行進曲の1つ","tr":"2026/11/17に保存。イギリス国王の誕生日の式典「トゥルーピング・ザ・カラー」でも演奏される","id":"vElNSk2grI8","len":"1:53","ch":"Gerald Amtiran"},"h-nations":{"c":"（推定）ノルウェーのテレビ番組","w":"世界の国の名前の歌","p":"ことば遊びの歌","pt":"世界の国の名前を、ものすごい早口で一気に歌いきる","tr":"2026/11/22に保存。保存した動画は「何回も見てしまう」というミーム動画。元の歌はアメリカのアニメ『アニマニアックス』の「ヤッコの世界」。ここに入れた動画が保存したものと同じかは推定（たしかではない）","id":"OjHTq3O2fAI","len":"2:21","ch":"Muhammad Sami"}},"sections":[{"id":"musical","t":"ミュージカル","lead":"劇団四季と、ブロードウェイ・ロンドンの名曲","g":[["",["h-lk-endless","h-phantom","h-hardsolo"]]]},{"id":"opera","t":"オペラと歌曲","lead":"Opera Rara（めずらしいオペラを録音しているイギリスの団体）の動画から","g":[["",["h-rondine","h-trebizonde","h-spyres","h-boccanegra","h-belraggio","h-dolce","h-casa"]]]},{"id":"jpop","t":"J-POP","lead":"ロックとアイドルソング","g":[["",["h-supershine","h-hachamecha"]]]},{"id":"world","t":"洋楽とそのほか","lead":"洋楽・イギリスの行進曲・早口の歌","g":[["",["h-topworld","h-runrabbit","h-grenadiers","h-nations"]]]}],"about":{},"embed":true,"noEmbed":["bVPBABVYsz8"],"page":"hozon","kind":"保存した曲","weakSections":[],"stapleSections":[]};
+const Q = s => (s.startsWith("『") ? s : "「" + s + "」");
+const esc = s => String(s).replace(/[&<>"]/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const W = DATA.works, A = DATA.about || {};
+const PAGE = DATA.page || "", GENRE = DATA.kind || "クラシック";
+const ytUrl = k => "https://www.youtube.com/watch?v=" + W[k].id;
+const listUrl = keys => "https://www.youtube.com/watch_videos?video_ids=" + keys.map(k => (W[k] ? W[k].id : k)).join(",");
+const toSec = s => s.split(":").map(Number).reduce((a,b)=>a*60+b,0);
+const fmtTotal = sec => { const h=Math.floor(sec/3600), m=Math.round(sec%3600/60); return h ? `約${h}時間${m}分` : `約${m}分`; };
+const chunk = (a,n) => { const r=[]; for(let i=0;i<a.length;i+=n) r.push(a.slice(i,i+n)); return r; };
+const pad = n => String(n).padStart(2, "0");
+const ymd = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const WD = "日月火水木金土";
+const mdw = s => { const d = new Date(s + "T00:00:00"); return `${d.getMonth() + 1}/${d.getDate()}（${WD[d.getDay()]}）`; };
+// オペラの場面（作品名が『』）は、場面の名前を大きく出す
+const isScene = k => W[k].w.startsWith("『");
+const TT = k => isScene(k) ? W[k].p : W[k].w;
+const BY = k => isScene(k) ? `${W[k].c}${W[k].w}` : W[k].c;
+const PT = k => isScene(k) ? "" : W[k].p;
+const titleKey = k => `${W[k].c}${Q(W[k].w)}${W[k].p}`;
+const LATIN = {"クラシック":"CLASSICAL","オペラ":"OPERA","吹奏楽":"WIND BAND","マーチとワルツ":"MARCH & WALTZ"};
+const ROMAN = ["I","II","III","IV","V","VI","VII","VIII","IX","X","XI","XII","XIII","XIV","XV","XVI","XVII","XVIII","XIX","XX"];
+const hash = s => { let h = 2166136261; for (const ch of s) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; } return h; };
+
+/* ---- 線画の絵（曲名のことばから絵がらを選ぶ。合うものがなければ曲ごとに決まった絵がら） ---- */
+const MOTIF = [
+  [/星|スター/, "star"], [/月|夜|ノクターン|夜想|セレナ|夢/, "moon"], [/朝|夜明け|日の出|新世界|太陽|ツァラトゥストラ/, "sun"],
+  [/海|川|水|ドナウ|モルダウ|舟|船|波|ライン|泉|噴水|フィンガル/, "waves"], [/森|木|林|田園|牧|アルプス|山|野/, "trees"],
+  [/ミサ|受難|レクイエム|アヴェ|主よ|神|祈|ハレルヤ|聖|テ・デウム|教会|オルガン|賛歌|カンタータ|メサイア/, "church"],
+  [/死|葬|悲|嘆|哀|涙|ラクリモサ|別れ|さよなら|告別|亡き/, "candle"], [/鐘|ベル|トランペット|ホルン|ファンファーレ|ラッパ/, "bell"],
+  [/王|皇帝|女王|戴冠|英雄|威風|凱旋|勝利|帝/, "crown"], [/ワルツ|円舞|メヌエット|舞曲|踊|ダンス|ポルカ|マズルカ|バレエ|ボレロ/, "dance"],
+  [/愛|恋|バラ|薔薇|口づけ|乾杯|結婚|花嫁|ロマンス|恋人/, "rose"], [/火|花火|炎|鳥|白鳥|ひばり|かっこう|小鳥|火の鳥/, "bird"],
+  [/冬|雪|氷/, "snow"], [/春|花|ワルツ・花|フローラ|すみれ/, "flower"], [/行進|マーチ|軍|兵|ラデツキー|星条旗/, "drum"],
+  [/ピアノ|ソナタ|前奏曲|練習曲|エチュード|即興|バラード|スケルツォ|変奏/, "keys"],
+  [/ヴァイオリン|チェロ|弦|G線|ヴィオラ|カルテット|四重奏|シャコンヌ/, "strings"]
+];
+const KINDBASE = {"オペラ":["mask","candle","rose","star"], "吹奏楽":["bell","drum","star","sun"], "マーチとワルツ":["dance","drum","bell","rose"]};
+function motifOf(k){
+  const t = W[k], s = t.w + " " + t.p;
+  for (const [re, m] of MOTIF) if (re.test(s)) return m;
+  const base = KINDBASE[GENRE] || ["staff","strings","keys","sun","waves","moon"];
+  return base[hash(k) % base.length];
+}
+function motif(m, v){
+  const L = (d, w) => `<path d="${d}" stroke-width="${w||1}"/>`;
+  switch (m) {
+    case "star": return L("M50 18l7.6 22.4H81L62 54l7.2 22.6L50 63 30.8 76.6 38 54 19 40.4h23.4z",1.2) + L("M12 86q38-10 76 0",.7) + `<g fill="currentColor" stroke="none"><circle cx="16" cy="18" r="1"/><circle cx="84" cy="24" r="1.2"/><circle cx="80" cy="66" r=".9"/></g>`;
+    case "moon": return L("M62 22a26 26 0 1 0 16 40a20 20 0 1 1-16-40z",1.2) + `<g fill="currentColor" stroke="none"><circle cx="24" cy="26" r="1.2"/><circle cx="34" cy="70" r=".9"/><circle cx="82" cy="20" r="1"/><circle cx="18" cy="56" r=".8"/></g>` + L("M8 86h84",.6);
+    case "sun": return `<circle cx="50" cy="58" r="20" stroke-width="1.2"/>` + L("M30 50h40M29 56h42M30 62h40M32 68h36",.55) + L("M50 30v-10M72 38l7-7M28 38l-7-7M80 56h10M10 56h10",.7) + L("M4 72q24-10 46-4t46-4",1.1) + L("M4 80h92M10 86h80",.5);
+    case "waves": return L("M6 40q11-9 22 0t22 0t22 0t22 0",1.1) + L("M6 56q11-9 22 0t22 0t22 0t22 0",1.1) + L("M6 72q11-9 22 0t22 0t22 0t22 0",.8) + L("M66 24h12l-4 6h-6z M72 24v-8l6 6",.8);
+    case "trees": return L("M14 82 30 40 46 82M20 66h20M24 56h12M27 48h6",1) + L("M44 82 62 28 80 82M50 66h24M54 54h16M57 44h10",1) + L("M76 82 86 58 96 82",.8) + L("M4 82h92",.9);
+    case "church": return L("M50 14v12M44 19h12",1) + L("M28 46 50 28 72 46v40H28z",1.1) + L("M42 86V64q8-10 16 0v22",.9) + `<circle cx="50" cy="48" r="6" stroke-width=".8"/>` + L("M10 86h80",.8);
+    case "candle": return L("M50 16c9 13 10 23 0 33c-9-10-9-20 0-33z",1.1) + L("M50 30c3 5 3 10 0 14c-3-4-3-9 0-14z",.6) + L("M43 50h14v32H43z",1.1) + L("M30 82h40l6 8H24z",1) + L("M50 6v4M64 14l3-3M36 14l-3-3",.6);
+    case "bell": return `<circle cx="50" cy="50" r="8" stroke-width="1.2"/><circle cx="50" cy="50" r="17" stroke-width=".9"/><circle cx="50" cy="50" r="26" stroke-width=".7"/><circle cx="50" cy="50" r="35" stroke-width=".5"/>` + L("M6 50h10M84 50h10",.6);
+    case "crown": return L("M22 70 18 34l16 16 16-26 16 26 16-16-4 36z",1.2) + L("M22 78h56",1) + `<circle cx="50" cy="20" r="2.5" stroke-width=".8"/><circle cx="18" cy="31" r="2" stroke-width=".8"/><circle cx="82" cy="31" r="2" stroke-width=".8"/>` + L("M30 62h40",.5);
+    case "dance": return `<g fill="currentColor" stroke="none"><circle cx="26" cy="46" r="6"/><circle cx="50" cy="46" r="3.6" opacity=".7"/><circle cx="70" cy="46" r="3.6" opacity=".7"/></g>` + L("M14 64q18-12 36 0t36 0",.9) + L("M14 72q18-12 36 0t36 0",.5) + `<text x="14" y="28" font-family="Cormorant Garamond,Georgia,serif" font-style="italic" font-size="14" fill="currentColor" stroke="none">3/4</text>`;
+    case "rose": return `<circle cx="50" cy="40" r="7" stroke-width="1"/>` + L("M50 33q12 2 12 12t-12 12t-14-10q0-12 14-16",1) + L("M44 30q-12 4-12 16t16 16q14 0 18-12",.7) + L("M50 58v28M50 72q-10-4-14-12M50 66q10-4 14-10",.9);
+    case "bird": return L("M18 60q16-22 32-6q16-16 34 2",1.2) + L("M30 40q8-8 14 0q6-8 14 0",.9) + L("M60 26q5-5 9 0q4-5 9 0",.7) + L("M8 82h84",.6);
+    case "snow": return [0,60,120].map(a => `<path d="M50 22v56" transform="rotate(${a} 50 50)" stroke-width="1.1"/><path d="M44 30l6 6 6-6M44 70l6-6 6 6" transform="rotate(${a} 50 50)" stroke-width=".8"/>`).join("");
+    case "flower": return [0,72,144,216,288].map(a => `<ellipse cx="50" cy="32" rx="7" ry="14" transform="rotate(${a} 50 46)" stroke-width=".9"/>`).join("") + `<circle cx="50" cy="46" r="5" stroke-width="1"/>` + L("M50 60v28",.8);
+    case "drum": return `<ellipse cx="50" cy="40" rx="26" ry="8" stroke-width="1.1"/>` + L("M24 40v26q26 14 52 0V40",1.1) + L("M24 48l12 26M40 50l12 26M58 50l-8 26M76 48l-12 26",.5) + L("M30 18l18 18M70 18 52 36",1);
+    case "keys": return L("M10 30h80v40H10z",1) + L("M21.4 30v40M32.8 30v40M44.2 30v40M55.6 30v40M67 30v40M78.4 30v40",.6) + `<g fill="currentColor" stroke="none"><rect x="18" y="30" width="6" height="22"/><rect x="29.4" y="30" width="6" height="22"/><rect x="52.2" y="30" width="6" height="22"/><rect x="63.6" y="30" width="6" height="22"/><rect x="75" y="30" width="6" height="22"/></g>`;
+    case "strings": return L("M10 30h80",.7) + L("M10 44h80",1) + L("M10 58h80",1.4) + `<path d="M10 72h80" stroke-width="2.6"/>` + L("M10 72q10-6 20 0t20 0t20 0t20 0",.6);
+    case "mask": return L("M18 22h64v18c0 22-14 36-32 36S18 62 18 40z",1.1) + L("M30 38q5-5 10 0M60 38q5-5 10 0M38 56q12 8 24 0",1) + L("M4 10h92",.6);
+    default: return L("M8 34h84M8 42h84M8 50h84M8 58h84M8 66h84",.5) + `<g fill="currentColor" stroke="none"><ellipse cx="30" cy="62" rx="6" ry="4.4" transform="rotate(-20 30 62)"/><ellipse cx="54" cy="54" rx="6" ry="4.4" transform="rotate(-20 54 54)"/><ellipse cx="74" cy="46" rx="6" ry="4.4" transform="rotate(-20 74 46)"/></g>` + L("M35.6 60V26M59.6 52V22M79.6 44V18",1);
+  }
+}
+// big=true：大きい額（3:2）。false：小さい正方形
+function plate(k, big, label){
+  const m = motifOf(k);
+  if (!big) return `<svg class="pl" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" style="fill:var(--plate)"/><rect x="5" y="5" width="90" height="90" fill="none" style="stroke:var(--gold)" stroke-width="1.5"/><g fill="none" style="stroke:var(--pline);color:var(--pline);stroke-width:2.6px" stroke-linecap="round" stroke-linejoin="round" transform="translate(16 16) scale(.68)">${motif(m).replace(/stroke-width="[\d.]+"/g, "")}</g></svg>`;
+  return `<svg class="art" viewBox="0 0 150 100" aria-hidden="true"><rect width="150" height="100" style="fill:var(--plate)"/><rect x="4" y="4" width="142" height="92" fill="none" style="stroke:var(--gold)" stroke-width=".7"/><rect x="7" y="7" width="136" height="86" fill="none" style="stroke:var(--gold)" stroke-width=".3"/><g fill="none" style="stroke:var(--pline);color:var(--pline)" stroke-linecap="round" stroke-linejoin="round" transform="translate(37 10) scale(.8)">${motif(m)}</g>${label ? `<text x="75" y="93" text-anchor="middle" font-family="Cormorant Garamond,Georgia,serif" font-size="5.2" letter-spacing="1.6" style="fill:var(--gold)">${esc(label)}</text>` : ""}</svg>`;
+}
+
+/* ---- 章と曲の対応 ---- */
+const SEC = {}; DATA.sections.forEach((s, i) => { s.keys = s.g.flatMap(g => g[1]); s.no = i; SEC[s.id] = s; });
+const weak = id => (DATA.weakSections || []).includes(id);
+// 1曲のふるさと（同じ曲が何か所かにあるときは、入門・「あの曲」などではない章）
+const HOME = {};
+DATA.sections.forEach(s => s.keys.forEach(k => { const p = HOME[k]; if (!p || (weak(p) && !weak(s.id))) HOME[k] = s.id; }));
+const ALLKEYS = Object.keys(HOME).sort();
+const secTitleShort = s => s.t;
+
+/* ---- 表紙 ---- */
+document.getElementById("h1").textContent = GENRE;
+if (PAGE) document.getElementById("backtop").hidden = false;
+{ const d = new Date(); document.getElementById("m-date").textContent = `${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()}日（${WD[d.getDay()]}）`; }
+document.getElementById("m-works").textContent = `${Object.keys(W).length}曲 ・ ${DATA.sections.length}章`;
+document.getElementById("toc").innerHTML = DATA.sections.map((s, i) =>
+  `<li><a href="#${esc(s.id)}"><span class="r">${ROMAN[i] || i+1}</span><span class="nm">${esc(s.t)}<small>${esc(s.lead)}</small></span><span class="dots"></span><span class="n">${s.keys.length}<i>曲</i></span></a></li>`).join("");
+
+const row = (k, no, sub, why) => {
+  const t = W[k];
+  return `<li><a href="#k-${encodeURIComponent(k)}" data-key="${esc(k)}"><span class="no">${no ?? ""}</span>${plate(k, false)}<span class="tx"><b>${esc(TT(k))}</b><small>${esc(sub ?? (PT(k) ? BY(k) + " ・ " + PT(k) : BY(k)))}</small></span><span class="tm">${t.len}<i class="hd" data-k="${esc(k)}"></i></span>${why ? `<span class="why">${esc(why)}</span>` : ""}</a></li>`;
+};
+
+// 今日の1曲：日付から決める（その日のうちは同じ曲。このページの曲から選ぶ）
+let TODAY = null;
+function renderToday(){
+  if (!ALLKEYS.length) return;
+  const today = ymd(new Date());
+  const k = ALLKEYS[hash(today + PAGE + GENRE) % ALLKEYS.length], t = W[k]; TODAY = k;
+  document.getElementById("today").innerHTML = `<div class="in">
+    ${plate(k, true, LATIN[GENRE] || "")}
+    <div class="kicker">— ${esc(SEC[HOME[k]].t)} —</div>
+    <div class="comp">${esc(BY(k))}</div>
+    <div class="ttl">${esc(TT(k))}</div>
+    <div class="part">${esc(PT(k))}</div>
+    <p class="pt">${esc(t.pt)}</p>
+    <a class="btn" href="${ytUrl(k)}"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3v18l16-9z" fill="currentColor"/></svg>開演<span class="lat">${t.len}</span></a>
+    <div class="sub-links"><a href="#k-${encodeURIComponent(k)}">豆知識と記録をひらく ›</a></div>
+    <div class="stamp" id="t-stamp" hidden><b>聴いた</b><span class="lat">${today.replace(/-/g, ".")}</span></div>
+  </div>`;
+}
+renderToday();
+
+/* ---- 章のページ ---- */
+const vHome = document.getElementById("v-home"), vSec = document.getElementById("v-sec"), vSong = document.getElementById("v-song");
+let CTX = null;      // いま見ている章（1曲のページの「前の曲・次の曲」に使う）
+function renderSec(id){
+  const s = SEC[id]; const total = s.keys.reduce((a,k)=>a+toSec(W[k].len),0);
+  const parts = chunk(s.keys, 50);
+  let n = 0, h = `<div class="crumb"><a href="#">‹ 目次</a><span>${esc(GENRE)}</span></div>
+  <div class="sechead"><div class="r">${ROMAN[s.no] || s.no+1}</div><h2>${esc(s.t)}</h2><p>${esc(s.lead)}</p><p>${s.keys.length}曲 ・ ${fmtTotal(total)}</p></div>
+  <div class="secplay">${parts.map((p,i)=>`<a class="btn" href="${listUrl(p)}"><svg width="13" height="13" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3v18l16-9z" fill="currentColor"/></svg>${parts.length>1?`${i*50+1}〜${i*50+p.length}曲目を`:"この章を"}続けて再生</a>`).join("")}
+    ${DATA.embed ? `<div class="sm">${parts.map((p,i)=>`<a data-yt href="${listUrl(p)}">YouTubeで開く${parts.length>1?`（${i*50+1}〜）`:""}</a>`).join("")}</div>` : ""}</div>`;
+  s.g.forEach(([gname, ks]) => {
+    if (gname) h += `<h3 class="grp">${esc(gname)}${s.g.length>1 && ks.length>1 ? `<a href="${listUrl(ks)}">▶ ${ks.length}曲を続けて</a>` : ""}</h3>`;
+    h += `<ol class="rows">` + ks.map(k => row(k, ++n)).join("") + `</ol>`;
+  });
+  vSec.innerHTML = h;
+}
+
+/* ---- 1曲のページ ---- */
+function renderSong(k){
+  const t = W[k], sid = CTX && SEC[CTX] && SEC[CTX].keys.includes(k) ? CTX : HOME[k], s = SEC[sid];
+  const i = s.keys.indexOf(k), prev = s.keys[i-1], next = s.keys[i+1];
+  const ab = A[t.c + "|" + t.w];
+  vSong.innerHTML = `<div class="crumb"><a href="#${esc(sid)}">‹ ${esc(s.t)}</a><span class="lat">No. ${i+1}</span></div>
+  <div class="plate">${plate(k, true, `No. ${i+1}`)}</div>
+  <div class="songhead"><div class="comp">${esc(BY(k))}</div><div class="ttl">${esc(TT(k))}</div><div class="part">${esc(PT(k))}</div></div>
+  <a class="ticket" href="${ytUrl(k)}"><span class="l"><span class="c"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3v18l16-9z" fill="currentColor"/></svg></span><span style="min-width:0"><b>再生する</b><small>${esc(t.ch)}</small></span></span><span class="rt">上演時間<b>${t.len}</b></span></a>
+  <div class="sub-links">${DATA.embed ? `<a data-yt href="${ytUrl(k)}">YouTubeで開く</a>` : ""}${next ? `<a href="${listUrl(s.keys.slice(i, i+50))}">ここから続けて再生</a>` : ""}</div>
+  <div class="h4">聴きどころ</div><p class="tx">${esc(t.pt)}</p>
+  <div class="h4">豆知識</div><div class="note"><p>${esc(t.tr)}</p></div>
+  ${ab ? `<details class="more2" data-a="${esc(t.c+"|"+t.w)}"><summary>作品について<small>${esc(ab.y||"")}</small></summary></details>` : ""}
+  ${t.ly ? `<details class="more2 lyr" data-key="${esc(k)}"><summary>${t.ly.g ? "歌詞の大意" : t.ly.b ? "歌詞の対訳（原文と訳）" : "歌詞の訳（全文）"}<small>${esc(t.ly.l||"")}</small></summary></details>` : ""}
+  <p class="perf">動画：${esc(t.ch)}</p>
+  <div class="verdict" data-key="${esc(k)}">
+    <button type="button" class="stamp hbtn" aria-pressed="false"><b>聴いた</b><span>押して記録</span></button>
+    <div class="marks"><div class="q">聴いた感想</div><div class="rate" role="group" aria-label="聴いた感想"><button type="button" data-r="like" aria-pressed="false">好き</button><button type="button" data-r="ok" aria-pressed="false">ふつう</button><button type="button" data-r="dislike" aria-pressed="false">苦手</button></div><div class="hnote" id="hnote"></div></div>
+  </div>
+  <div class="pager">${prev ? `<a class="pv" href="#k-${encodeURIComponent(prev)}"><small>‹ 前の曲</small><span>${esc(TT(prev))}</span></a>` : "<span></span>"}${next ? `<a class="nx" href="#k-${encodeURIComponent(next)}"><small>次の曲 ›</small><span>${esc(TT(next))}</span></a>` : "<span></span>"}</div>`;
+  CTX = sid;
+}
+// 作品について・歌詞は、開いたときに中身を入れる
+vSong.addEventListener("toggle", e => {
+  const d = e.target; if (!d.classList || !d.open || d.dataset.done) return;
+  d.dataset.done = "1";
+  if (d.dataset.a) { d.insertAdjacentHTML("beforeend", `<div class="lyt">${esc(A[d.dataset.a].s)}</div>`); return; }
+  const ly = W[d.dataset.key].ly;
+  const body = ly.b
+    ? `<div class="bi">` + ly.b.map(([o, j]) =>
+        !o && !j ? `<div class="gap"></div>`
+        : o.startsWith("【") && !j ? `<p class="sp">${esc(o)}</p>`
+        : (o ? `<p class="o" lang="${ly.c||""}">${esc(o)}</p>` : "") + (j ? `<p class="j">${esc(j)}</p>` : "")).join("") + `</div>`
+    : `<div class="lyt">${esc(ly.t)}</div>`;
+  d.insertAdjacentHTML("beforeend", (ly.n ? `<p class="lyn">${esc(ly.n)}</p>` : "") + body);
+}, true);
+
+/* ---- 画面の切りかえ（#なし＝表紙、#章、#k-曲） ---- */
+const scrollMem = {}; let curHash = location.hash;
+function route(){
+  scrollMem[curHash] = window.scrollY;
+  const h = decodeURIComponent(location.hash.slice(1)); curHash = location.hash;
+  let view = vHome, restore = true;
+  if (h.startsWith("k-") && W[h.slice(2)]) { renderSong(h.slice(2)); view = vSong; restore = false; }
+  else if (SEC[h]) { if (vSec.dataset.id !== h) { renderSec(h); vSec.dataset.id = h; } CTX = h; view = vSec; }
+  [vHome, vSec, vSong].forEach(v => v.hidden = v !== view);
+  paintHeard(); paintButtons();
+  if (view === vHome && (h === "log" || h === "recs")) { document.getElementById(h).scrollIntoView({block: "start"}); return; }
+  window.scrollTo(0, restore ? (scrollMem[curHash] || 0) : 0);
+}
+window.addEventListener("hashchange", route);
+
+/* ---- ページの中で再生 ---- */
+if (DATA.embed) {
+  const player = document.getElementById("player");
+  const pmsg = document.getElementById("pmsg"), ptitle = document.getElementById("ptitle"), pyt = document.getElementById("pyt");
+  const byId = {}; Object.values(W).forEach(w => { byId[w.id] = w; });
+  const titleOf = id => { const w = byId[id]; return w ? `${w.c}${Q(w.w)}${w.p}` : ""; };
+  const BL = "embed-blocked-v1";
+  const blocked = new Set((() => { try { return JSON.parse(localStorage.getItem(BL) || "[]"); } catch { return []; } })());
+  const saveBlocked = () => { try { localStorage.setItem(BL, JSON.stringify([...blocked])); } catch {} };
+  (DATA.noEmbed || []).forEach(x => blocked.add(x));
+  let yt = null, list = [], skipped = 0, apiReady = null;
+  const loadApi = () => apiReady ||= new Promise(res => {
+    window.onYouTubeIframeAPIReady = res;
+    const s = document.createElement("script"); s.src = "https://www.youtube.com/iframe_api"; document.head.appendChild(s);
+  });
+  const showTitle = () => {
+    const i = yt && yt.getPlaylistIndex ? Math.max(0, yt.getPlaylistIndex()) : 0;
+    const id = list[i] || list[0];
+    ptitle.textContent = list.length > 1 ? `${i + 1}/${list.length}曲目：${titleOf(id)}` : titleOf(id);
+    const rest = list.slice(i, i + 50);
+    pyt.href = rest.length > 1 ? "https://www.youtube.com/watch_videos?video_ids=" + rest.join(",") : "https://www.youtube.com/watch?v=" + id;
+  };
+  const onError = () => {
+    const i = list.length > 1 && yt.getPlaylistIndex ? Math.max(0, yt.getPlaylistIndex()) : 0;
+    const id = list[i]; if (id) { blocked.add(id); saveBlocked(); }
+    if (list.length > 1 && i < list.length - 1) {
+      skipped++; pmsg.textContent = `YouTubeでしか見られない動画を${skipped}本とばしました。`; pmsg.hidden = false;
+      yt.nextVideo();
+    } else {
+      pmsg.textContent = "この動画は、持ち主の設定でYouTubeでしか見られません。上の「アプリで続きを」から見てください。"; pmsg.hidden = false;
+    }
+  };
+  async function play(ids){
+    list = ids; skipped = 0; pmsg.hidden = true;
+    player.hidden = false; document.body.classList.add("playing");
+    showTitle();
+    await loadApi();
+    if (!yt) {
+      yt = new YT.Player("pframe", {
+        playerVars: {autoplay: 1, rel: 0, playsinline: 1},
+        events: { onReady: () => start(), onError, onStateChange: e => { if (e.data === 1 || e.data === -1) showTitle(); } }
+      });
+    } else start();
+  }
+  function start(){ if (list.length > 1) yt.loadPlaylist(list); else yt.loadVideoById(list[0]); }
+  /* 再生のしかた（この端末に覚える）：page＝ページの中で／app＝YouTube（アプリ）で開く */
+  const MK = "play-mode-v1", modeEl = document.getElementById("mode");
+  let mode = (() => { try { return localStorage.getItem(MK) || "page"; } catch { return "page"; } })();
+  const showMode = () => modeEl.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.m === mode)));
+  modeEl.hidden = false; showMode();
+  modeEl.addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b) return;
+    mode = b.dataset.m; try { localStorage.setItem(MK, mode); } catch {}
+    showMode();
+    if (mode === "app" && yt && yt.pauseVideo) yt.pauseVideo();
+  });
+  document.addEventListener("click", ev => {
+    const a = ev.target.closest('a[href^="https://www.youtube.com/watch"]');
+    if (!a || a.id === "pyt" || "yt" in a.dataset || mode === "app") return;
+    const u = new URL(a.href);
+    const ids = u.pathname === "/watch_videos" ? (u.searchParams.get("video_ids") || "").split(",").filter(Boolean) : [u.searchParams.get("v")];
+    const playable = ids.filter(x => x && !blocked.has(x));
+    if (!playable.length) return;            // ページで再生できない動画は、そのまま YouTube で開く
+    ev.preventDefault();
+    play(playable);
+  });
+  document.getElementById("pclose").onclick = () => { if (yt && yt.stopVideo) yt.stopVideo(); player.hidden = true; document.body.classList.remove("playing"); };
+}
+
+/* ---- 聴いた記録（この端末のブラウザにだけ保存。4つのページで共通の記録） ---- */
+const HK = "listened-v1";
+const loadHeard = () => { try { const v = JSON.parse(localStorage.getItem(HK) || "[]"); return Array.isArray(v) ? v : []; } catch { return []; } };
+let heard = loadHeard();          // [{p:ページ, g:ジャンル, k:キー, t:曲名, d:"YYYY-MM-DD", at:時刻}]
+const saveHeard = () => { try { localStorage.setItem(HK, JSON.stringify(heard)); return true; } catch { return false; } };
+const mine = e => e.p === PAGE && e.g === GENRE;
+let logShown = 5;
+
+function paintHeard(){
+  const today = ymd(new Date());
+  const last = {}, count = {};
+  heard.forEach(e => { if (!mine(e)) return; count[e.k] = (count[e.k] || 0) + 1; if (!last[e.k] || e.d > last[e.k]) last[e.k] = e.d; });
+  document.querySelectorAll("i.hd").forEach(i => { const k = i.dataset.k; i.textContent = last[k] === today ? "聴いた" : count[k] ? "既聴" : ""; });
+  const ts = document.getElementById("t-stamp"); if (ts) ts.hidden = last[TODAY] !== today;
+  const v = vSong.querySelector(".verdict"); if (!v || vSong.hidden) return;
+  const k = v.dataset.key, b = v.querySelector(".hbtn"), on = last[k] === today;
+  b.setAttribute("aria-pressed", String(on));
+  b.querySelector("span").textContent = on ? today.replace(/-/g, ".") : "押して記録";
+  document.getElementById("hnote").textContent = !count[k] ? "聴いたらハンコを押してください。" : on ? (count[k] > 1 ? `${count[k]}回目。もう一度押すと取り消し` : "もう一度押すと取り消し") : `前に聴いた日：${mdw(last[k])}（${count[k]}回）`;
+}
+
+function renderLog(){
+  const now = new Date();
+  const days = new Set(heard.map(e => e.d));
+  const wk = document.getElementById("l-week"); let n7 = 0, h = "";
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i), s = ymd(d), on = days.has(s);
+    if (on) n7++;
+    h += `<li class="${on ? "on" : ""}${i === 0 ? " now" : ""}" title="${mdw(s)}${on ? "　聴いた" : ""}"><i>${d.getDate()}</i><span>${WD[d.getDay()]}</span></li>`;
+  }
+  wk.innerHTML = h; wk.setAttribute("aria-label", `この1週間に聴いた日：7日のうち${n7}日`);
+  const month = ymd(now).slice(0, 7);
+  const list = document.getElementById("l-list"), more = document.getElementById("l-more"), stat = document.getElementById("l-stat");
+  const rows = heard.slice().sort((a, b) => (b.d + (b.at || "")).localeCompare(a.d + (a.at || "")));
+  stat.textContent = rows.length
+    ? `今月${new Set(heard.filter(e => e.d.startsWith(month)).map(e => e.t)).size}曲。これまで${rows.length}回・${new Set(rows.map(e => e.t)).size}曲（4ページ合計）。`
+    : "曲のページで「聴いた」のハンコを押すと、ここに半券が残ります（この端末の中だけ）。";
+  list.innerHTML = rows.slice(0, logShown).map(e => {
+    const here = mine(e) && W[e.k];
+    const href = here ? `#k-${encodeURIComponent(e.k)}` : e.p ? `../${e.p}/#k-${encodeURIComponent(e.k)}` : "";
+    const d = new Date(e.d + "T00:00:00");
+    const inner = `<span class="d"><b>${d.getMonth()+1}.${d.getDate()}</b><span>${WD[d.getDay()]}</span></span><span class="t">${esc(e.t)}<small>${esc(e.g || "")}</small></span>`;
+    return `<li>${href ? `<a href="${href}">${inner}</a>` : `<span class="nolink">${inner}</span>`}</li>`;
+  }).join("");
+  more.hidden = rows.length <= logShown;
+}
+
+function toggleHeard(k){
+  const today = ymd(new Date());
+  const i = heard.findIndex(e => mine(e) && e.k === k && e.d === today);
+  if (i >= 0) heard.splice(i, 1);
+  else heard.push({p: PAGE, g: GENRE, k, t: titleKey(k), d: today, at: new Date().toISOString()});
+  if (!saveHeard()) document.getElementById("hnote").textContent = "このブラウザでは記録を保存できませんでした（プライベートモードなど）。";
+  paintHeard(); renderLog();
+}
+vSong.addEventListener("click", ev => {
+  const b = ev.target.closest(".hbtn"); if (b) { toggleHeard(b.closest(".verdict").dataset.key); return; }
+  const r = ev.target.closest(".rate button"); if (r) setRating(r.closest(".verdict").dataset.key, r.dataset.r);
+});
+document.getElementById("l-more").onclick = () => { logShown += 30; renderLog(); };
+window.addEventListener("storage", e => { if (e.key === HK) { heard = loadHeard(); paintHeard(); renderLog(); } });
+
+/* ---- さがす ---- */
+const TEXT = {}; DATA.sections.forEach(s => s.g.forEach(([gname, ks]) => ks.forEach(k => {
+  const t = W[k]; TEXT[k] = (TEXT[k] || (t.c+t.w+t.p+t.pt+t.tr).toLowerCase()) + (gname + s.t).toLowerCase(); })));
+const q = document.getElementById("q"), hits = document.getElementById("hits"), results = document.getElementById("results");
+q.addEventListener("input", () => {
+  const v = q.value.trim().toLowerCase();
+  if (!v) { hits.textContent = ""; results.innerHTML = ""; return; }
+  const found = ALLKEYS.filter(k => TEXT[k].includes(v));
+  hits.textContent = `${found.length}曲みつかりました` + (found.length > 60 ? "（はじめの60曲を表示）" : "");
+  results.innerHTML = found.slice(0, 60).map(k => row(k, null, `${BY(k)} ・ ${SEC[HOME[k]].t}`)).join("");
+  paintHeard();
+});
+
+/* ---- 好き嫌いの記録とおすすめ ---- */
+const KIND = GENRE;
+const LABEL = {like:"好き", ok:"ふつう", dislike:"苦手"};
+const ratings = {};
+let store = null;
+const LS = "ratings-v1";
+const loadLocal = () => { try { return JSON.parse(localStorage.getItem(LS) || "{}"); } catch { return {}; } };
+const saveLocal = () => { try { localStorage.setItem(LS, JSON.stringify(ratings)); } catch {} };
+const groupsOf = {};
+DATA.sections.forEach(s => s.g.forEach(([gname, ks]) => ks.forEach(k => {
+  (groupsOf[k] ||= new Set()).add(s.id);
+  if (!weak(s.id)) groupsOf[k].add(s.id + "/" + gname);
+})));
+const shareGroup = (a, b) => [...groupsOf[a]].some(g => g.includes("/") && groupsOf[b].has(g));
+const shareSec = (a, b) => [...groupsOf[a]].some(g => !g.includes("/") && !weak(g) && groupsOf[b].has(g));
+
+function paintButtons(){
+  const v = vSong.querySelector(".verdict"); if (!v) return;
+  const r = ratings[v.dataset.key];
+  v.querySelectorAll(".rate button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.r === r)));
+}
+function recommend(){
+  const rated = Object.keys(ratings).filter(k => W[k]);
+  const likes = rated.filter(k => ratings[k] === "like"), dislikes = rated.filter(k => ratings[k] === "dislike"), oks = rated.filter(k => ratings[k] === "ok");
+  const scores = [];
+  for (const k of Object.keys(W)) {
+    if (ratings[k] || !HOME[k]) continue;
+    let s = 0, why = null, best = 0;
+    for (const L of likes) {
+      let add = 0, reason = "";
+      if (W[L].c === W[k].c) { add += 3; reason = "同じ作曲家"; }
+      if (shareGroup(L, k)) { add += 2; reason = reason || "同じなかま"; }
+      else if (shareSec(L, k)) { add += 1; reason = reason || "同じ章"; }
+      if (add > best) { best = add; why = `${Q(W[L].w)}が好きなら（${reason}）`; }
+      s += add;
+    }
+    for (const O of oks) if (W[O].c === W[k].c) s += 0.5;
+    for (const D of dislikes) { if (W[D].c === W[k].c) s -= 2; if (shareGroup(D, k)) s -= 1; }
+    if (s > 0) scores.push({k, s, why});
+  }
+  scores.sort((a,b) => b.s - a.s);
+  const per = {}, top = [];
+  for (const x of scores) { const c = W[x.k].c; if ((per[c] || 0) >= 2) continue; per[c] = (per[c] || 0) + 1; top.push(x); if (top.length >= 8) break; }
+  if (likes.length && top.length < 8) {
+    const disliked = new Set(dislikes.map(d => W[d].c));
+    const staples = DATA.sections.filter(s => (DATA.stapleSections || []).includes(s.id)).flatMap(s => s.keys);
+    for (const k of staples) {
+      if (top.length >= 8) break;
+      if (ratings[k] || top.some(x => x.k === k) || disliked.has(W[k].c) || (per[W[k].c] || 0) >= 2) continue;
+      per[W[k].c] = (per[W[k].c] || 0) + 1; top.push({k, s: 0, why: "まだ聴いていない定番の名曲"});
+    }
+  }
+  return {rated, likes, dislikes, oks, top};
+}
+function renderRecs(){
+  const {rated, likes, dislikes, oks, top} = recommend();
+  const stat = document.getElementById("r-stat"), list = document.getElementById("r-list"), btns = document.getElementById("r-btns");
+  list.innerHTML = ""; btns.innerHTML = "";
+  if (!rated.length) { stat.textContent = "曲のページで「好き・ふつう・苦手」をつけると、ここに次のおすすめが出ます。"; return; }
+  stat.textContent = `これまでに${rated.length}曲を記録（好き${likes.length}・ふつう${oks.length}・苦手${dislikes.length}）。` + (likes.length ? "" : "「好き」が1曲以上あると、おすすめが出ます。");
+  list.innerHTML = top.map(({k, why}) => row(k, null, null, why)).join("");
+  if (top.length) btns.insertAdjacentHTML("beforeend", `<a class="btn" href="${listUrl(top.map(x => W[x.k].id))}">おすすめを続けて再生</a>`);
+  if (sampleFn && likes.length) {
+    const b = document.createElement("button"); b.type = "button"; b.id = "ask-ai";
+    b.textContent = "Claudeに、リストにない曲もおすすめしてもらう"; b.onclick = askClaude; btns.appendChild(b);
+  }
+  paintHeard();
+}
+let sampleFn = null;
+async function askClaude(){
+  const out = document.getElementById("ai-out"), btn = document.getElementById("ask-ai");
+  const {likes, dislikes, oks} = recommend();
+  const name = k => `${W[k].c}${Q(W[k].w)}${W[k].p}`;
+  const prompt = `あなたは${KIND}にくわしい案内役です。聴き始めたばかりの人に、次に聴く曲をすすめてください。
+好きだった曲：\n${likes.map(name).join("\n") || "なし"}
+ふつうだった曲：\n${oks.map(name).join("\n") || "なし"}
+苦手だった曲：\n${dislikes.map(name).join("\n") || "なし"}
+すでに手元のリストにある曲（これ以外から選ぶ）：\n${Object.values(W).map(w => w.c + Q(w.w)).join("、")}
+上の好みに合いそうで、リストにない${KIND}の曲（${KIND === "オペラ" ? "またはアリア・場面" : KIND === "吹奏楽" ? "オリジナル曲・マーチ・編曲もの" : "または楽章"}）を5つ選んでください。
+JSONの配列だけで答えてください。各要素は {"composer": 作曲家の日本語名, "title": 曲名の日本語, "part": 聴く部分（例：第2楽章）, "reason": なぜ合いそうか（40字以内、やさしい日本語）, "search": YouTubeで探すための英語の検索語} です。`;
+  btn.disabled = true; out.innerHTML = `<p class="stat">考えています…（数十秒かかることがあります）</p>`;
+  try {
+    const res = await sampleFn.json(prompt);
+    if (!Array.isArray(res) || !res.length) throw {code: "invalid_json"};
+    out.innerHTML = `<p class="stat">Claudeのおすすめ（リストにない曲。YouTubeの検索結果が開きます）</p><ol>` + res.slice(0, 5).map(x =>
+      `<li><a href="https://www.youtube.com/results?search_query=${encodeURIComponent(String(x.search || x.title || ""))}">${esc(String(x.composer || ""))}「${esc(String(x.title || ""))}」</a>　${esc(String(x.part || ""))}<small>${esc(String(x.reason || ""))}</small></li>`).join("") + `</ol>`;
+  } catch (e) {
+    const msg = {not_granted: "Claudeを使う許可がないため、使えませんでした。", rate_limited: "いまは混みあっています。少し時間をおいてから押してください。"}[e && e.code];
+    out.innerHTML = `<p class="stat">${msg || "うまく答えを受け取れませんでした。もう一度押してみてください。"}</p>`;
+    if (e && (e.code === "not_granted" || e.code === "sampling_disabled")) { btn.remove(); sampleFn = null; }
+  } finally { if (btn.isConnected) btn.disabled = false; }
+}
+async function setRating(key, r){
+  const prev = ratings[key];
+  const next = prev === r ? null : r;
+  if (next) ratings[key] = next; else delete ratings[key];
+  paintButtons(); renderRecs(); saveLocal();
+  if (store) {
+    try { next ? await store.doc(key).set({r: next, title: W[key].c + Q(W[key].w), at: new Date().toISOString()}) : await store.doc(key).delete(); }
+    catch (e) { document.getElementById("r-note").textContent = "記録をサーバーに保存できませんでした。この端末の中にだけ残しています。"; }
+  }
+}
+Object.assign(ratings, loadLocal());
+renderLog(); renderRecs(); route();
+
+(async () => {
+  const note = document.getElementById("r-note");
+  const db = window.claude ? await window.claude.use("db").catch(() => null) : null;
+  if (!db) { note.textContent = "記録はこの端末の中にだけ保存されます（ほかの端末やClaudeからは見えません）。"; return; }
+  store = db.collection("ratings");
+  note.textContent = "記録を読みこみ中…";
+  const timer = setTimeout(() => { note.textContent = "記録の保存先にまだつながりません。つながるまではこの端末の中に保存します。"; }, 10000);
+  store.onSnapshot(snap => {
+    if (!snap.metadata.fromCache) { clearTimeout(timer); note.textContent = "記録は保存され、ほかの端末やチャットのClaudeからも見られます。"; }
+    for (const k of Object.keys(ratings)) delete ratings[k];
+    snap.docs.forEach(d => { const v = d.data(); if (v && LABEL[v.r]) ratings[d.id] = v.r; });
+    saveLocal(); paintButtons(); renderRecs();
+  }, () => { clearTimeout(timer); store = null; note.textContent = "記録の保存先が使えないため、この端末の中にだけ保存しています。"; });
+  sampleFn = await window.claude.use("sample").catch(() => null);
+  renderRecs();
+})();
+</script>
+
+</body></html>
